@@ -5,6 +5,11 @@ export type Media = {
 	w: number;
 	h: number;
 	alt: string;
+	/**
+	 * Set when this is a video: `id`, `w` and `h` then describe its still frame, and these are
+	 * the addresses of the film itself, best quality first.
+	 */
+	video?: string[];
 };
 
 export type Project = {

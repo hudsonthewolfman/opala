@@ -1,5 +1,6 @@
 <script lang="ts">
 	import WixImage from '$lib/components/WixImage.svelte';
+	import { wixImg } from '$lib/image';
 
 	import type { Media, Project } from '$lib/types';
 
@@ -68,6 +69,26 @@
 	]);
 </script>
 
+<!-- One of the project's other photos or videos, filling the box its parent gives it. -->
+{#snippet piece(media: Media, widths: number[], sizes: string)}
+	{#if media.video}
+		<!-- svelte-ignore a11y_media_has_caption -->
+		<video
+			controls
+			playsinline
+			preload="none"
+			poster={wixImg(media, { w: 900 })}
+			aria-label={media.alt}
+		>
+			{#each media.video as src (src)}
+				<source {src} type="video/mp4" />
+			{/each}
+		</video>
+	{:else}
+		<WixImage {media} {widths} {sizes} />
+	{/if}
+{/snippet}
+
 {#snippet heading()}
 	<a class="eyebrow sm back" href="/work">← Portfolio</a>
 	<h1 class="display r1">{project.title}</h1>
@@ -109,7 +130,7 @@
 			{@render story()}
 			{#if inset}
 				<div class="inset zoom" style="--ar:{ratio(inset)}">
-					<WixImage media={inset} widths={[400, 700, 1000]} sizes="(max-width: 900px) 88vw, 400px" />
+					{@render piece(inset, [400, 700, 1000], '(max-width: 900px) 88vw, 400px')}
 				</div>
 			{/if}
 		</div>
@@ -134,7 +155,7 @@
 		</div>
 		{#if beside}
 			<div class="art" style="--ar:{ratio(beside)}">
-				<WixImage media={beside} widths={[500, 900, 1400]} sizes="(max-width: 900px) 88vw, 38vw" />
+				{@render piece(beside, [500, 900, 1400], '(max-width: 900px) 88vw, 38vw')}
 			</div>
 		{/if}
 	</section>
@@ -146,11 +167,11 @@
 			<div class="row" style="--sum:{row.sum.toFixed(3)}">
 				{#each row.images as image (image.id)}
 					<div class="zoom" style="--ar:{ratio(image)}">
-						<WixImage
-							media={image}
-							widths={[500, 900, 1400]}
-							sizes="(max-width: 700px) 88vw, {Math.round((ratio(image) / row.sum) * 88)}vw"
-						/>
+						{@render piece(
+							image,
+							[500, 900, 1400],
+							`(max-width: 700px) 88vw, ${Math.round((ratio(image) / row.sum) * 88)}vw`
+						)}
 					</div>
 				{/each}
 			</div>
@@ -225,11 +246,15 @@
 	.art :global(img),
 	.inset :global(img),
 	.frame :global(img),
-	.row :global(img) {
+	.row :global(img),
+	video {
 		display: block;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	video {
+		background: var(--night);
 	}
 
 	/* ---------- split: upright cover beside the words ---------- */

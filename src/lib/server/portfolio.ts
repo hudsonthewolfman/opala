@@ -22,7 +22,29 @@ type WixItem = {
 	title?: string;
 	sortOrder?: number;
 	image?: unknown;
+	video?: {
+		videoInfo?: {
+			id?: string;
+			posters?: { id?: string; width?: number; height?: number }[];
+		};
+	};
 };
+
+/** A project video, described by its still frame plus the addresses of the film. */
+function videoFromWix(item: WixItem, alt: string): Media | null {
+	const info = item.video?.videoInfo;
+	const poster = info?.posters?.[0];
+	if (!info?.id || !poster?.id) return null;
+	const base = `https://video.wixstatic.com/video/${info.id}`;
+	return {
+		id: poster.id,
+		w: poster.width || 720,
+		h: poster.height || 1280,
+		alt: item.title && !/^[0-9a-f]{32}$/.test(item.title) ? item.title : alt,
+		// Not every video has a 720p version; the browser moves on to the next address if one is missing.
+		video: [`${base}/720p/mp4/file.mp4`, `${base}/480p/mp4/file.mp4`]
+	};
+}
 
 /**
  * Presentation details that Wix Portfolio has no field for. Matched on the start of the
@@ -77,9 +99,12 @@ function normalise(p: WixProject, items: WixItem[]): Project {
 	const extra = Object.entries(enrich).find(([prefix]) => slug.startsWith(prefix))?.[1];
 	const cover = mediaFromWix(p.coverImage, raw);
 	const images = items
-		.filter((i) => i.type !== 'VIDEO')
 		.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-		.map((i) => mediaFromWix(i.image, `${title} — another view`))
+		.map((i) =>
+			i.type === 'VIDEO'
+				? videoFromWix(i, `${title} — video`)
+				: mediaFromWix(i.image, `${title} — another view`)
+		)
 		.filter((i): i is Media => i !== null && i.id !== cover?.id);
 
 	return {
