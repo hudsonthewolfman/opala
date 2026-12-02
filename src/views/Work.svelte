@@ -6,13 +6,20 @@
 	import type { Project } from '$lib/types';
 
 	type Props = {
-		data: { projects: Pick<Project, 'slug' | 'title' | 'subtitle' | 'year' | 'cover'>[] };
+		data: {
+			projects: (Pick<Project, 'slug' | 'title' | 'subtitle' | 'year' | 'cover'> & { blurb: string })[];
+		};
 	};
 
 	let { data }: Props = $props();
 
 	const featured = $derived(data.projects[0]);
 	const number = (i: number) => String(i + 1).padStart(2, '0');
+
+	/** Every project after the featured one, with the number it carries in the portfolio. */
+	const others = $derived(
+		data.projects.map((project, index) => ({ project, index })).filter(({ index }) => index > 0)
+	);
 
 	let family = $state<Family | 'all'>('all');
 	const works = $derived(studioWorks.filter((w) => family === 'all' || w.family === family));
@@ -55,21 +62,32 @@
 	<div class="intro">
 		<div class="eyebrow">Large projects</div>
 		<h2 class="display">Commissions &amp; installations</h2>
-		<p class="body">Click a project for its description and story.</p>
 	</div>
-	<ol>
-		{#each data.projects as project, i (project.slug)}
-			<li>
-				<a href="/work/{project.slug}">
-					<span class="eyebrow sm n">{number(i)}</span>
-					<span class="t">
-						{project.title}{#if project.subtitle}&nbsp;— {project.subtitle}{/if}
-					</span>
-					<span class="eyebrow sm v">View →</span>
+	{#each others as { project, index }, i (project.slug)}
+		<article class:flip={i % 2 === 1}>
+			{#if project.cover}
+				<a
+					class="shot zoom"
+					href="/work/{project.slug}"
+					style="--ar:{(project.cover.w / project.cover.h).toFixed(4)}"
+					tabindex="-1"
+					aria-hidden="true"
+				>
+					<WixImage media={project.cover} alt="" widths={[400, 700, 1000]} sizes="(max-width: 800px) 88vw, 480px" />
 				</a>
-			</li>
-		{/each}
-	</ol>
+			{/if}
+			<div class="about">
+				<span class="eyebrow sm">{number(index)}{project.year ? ` · ${project.year}` : ''}</span>
+				<h3 class="display">
+					{project.title}{#if project.subtitle}&nbsp;<i>{project.subtitle}</i>{/if}
+				</h3>
+				{#if project.blurb}<p class="body">{project.blurb}</p>{/if}
+				<a class="line-link" href="/work/{project.slug}" aria-label="Read the story of {project.title}">
+					Read the story
+				</a>
+			</div>
+		</article>
+	{/each}
 </section>
 
 <section class="studio">
@@ -150,8 +168,9 @@
 		opacity: 1;
 	}
 	.featured .zoom {
-		aspect-ratio: 21 / 9;
-		min-height: 360px;
+		/* Wide and shallow, but never shorter than 360px and never wider than the page. */
+		width: 100%;
+		height: max(360px, calc((100vw - 2 * var(--gutter)) * 9 / 21));
 		background: #d9c9ae;
 	}
 	.featured :global(img) {
@@ -198,42 +217,78 @@
 		text-transform: uppercase;
 	}
 
+	/* One commission per row: a medium photo on one side, its story on the other, switching sides. */
 	.projects {
 		padding: 0 var(--gutter) 150px;
 		display: flex;
-		flex-wrap: wrap;
-		gap: 64px;
+		flex-direction: column;
+		align-items: center;
 	}
 	.intro {
-		flex: 0 1 320px;
+		width: min(100%, 1080px);
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+		padding-bottom: 56px;
 	}
 	h2 {
 		font-size: clamp(34px, 3.2vw, 48px);
 		line-height: 1.1;
 	}
-	ol {
-		flex: 1 1 560px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	article {
+		width: min(100%, 1080px);
+		display: flex;
+		align-items: center;
+		gap: clamp(36px, 6vw, 96px);
+		padding: 64px 0;
 		border-top: 1px solid var(--line);
 	}
-	li a {
-		display: grid;
-		grid-template-columns: 72px 1fr auto;
-		align-items: baseline;
-		gap: 24px;
-		padding: 26px 0;
-		border-bottom: 1px solid var(--line);
-		text-decoration: none;
+	article.flip {
+		flex-direction: row-reverse;
 	}
-	.t {
-		font-family: var(--display);
-		font-size: clamp(22px, 2.2vw, 32px);
-		letter-spacing: -0.01em;
+	/* The photo column is the same width in every row; the photo keeps its own shape inside it. */
+	.shot {
+		flex: 0 0 44%;
+		display: flex;
+		justify-content: center;
+	}
+	.shot :global(img) {
+		display: block;
+		width: min(100%, calc(430px * var(--ar)));
+		height: auto;
+		aspect-ratio: var(--ar);
+		object-fit: cover;
+	}
+	.shot:hover {
+		opacity: 1;
+	}
+	.about {
+		flex: 1 1 0;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 16px;
+	}
+	h3 {
+		font-size: clamp(28px, 2.8vw, 42px);
+		line-height: 1.1;
+		margin: 0;
+	}
+	h3 i {
+		font-size: 0.66em;
+	}
+	.about p {
+		max-width: 46ch;
+		/* The opening lines of the story; the rest is on the project's page. */
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+	}
+	.about .line-link {
+		margin-top: 6px;
 	}
 
 	.studio {
@@ -375,14 +430,21 @@
 			background: var(--ink);
 		}
 		.featured .zoom {
-			min-height: 0;
+			height: auto;
 			aspect-ratio: 3 / 2;
 		}
-		li a {
-			grid-template-columns: 36px 1fr;
+		article,
+		article.flip {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 28px;
+			padding: 48px 0;
 		}
-		.v {
-			display: none;
+		.shot {
+			flex: none;
+		}
+		.intro {
+			padding-bottom: 40px;
 		}
 		.commission {
 			padding: 96px 8vw;
