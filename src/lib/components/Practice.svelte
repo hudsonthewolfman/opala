@@ -180,7 +180,8 @@
 		const total = rect.height - window.innerHeight;
 		if (total <= 0) return;
 		const p = Math.min(1, Math.max(0, -rect.top / total));
-		stage = p < 0.34 ? 0 : p < 0.67 ? 1 : 2;
+		// A screen of scrolling for the first and last stages, a screen and a half for the sorted one.
+		stage = p < 0.286 ? 0 : p < 0.714 ? 1 : 2;
 	}
 
 	/** Clicking a step scrolls to the part of the section that shows it. */
@@ -247,8 +248,8 @@
 <style>
 	.practice {
 		position: relative;
-		/* Four screens of scrolling: a full screen to take in each of the three stages. */
-		height: 400vh;
+		/* Room to take in each stage; the sorted stage holds for half as long again as the others. */
+		height: 450vh;
 		background: #d0b48a;
 	}
 	.stick {
