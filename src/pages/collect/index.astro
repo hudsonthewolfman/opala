@@ -1,0 +1,57 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { addToCart, cartCount, checkoutUrl, getProduct } from '$lib/server/store';
+import Collect from '../../views/Collect.svelte';
+
+const { product, source } = await getProduct();
+// Orders can only be taken when the catalogue is being read live from Wix Stores.
+const canBuy = source === 'wix' && product.inStock;
+
+let form: { error?: string; added?: boolean; count?: number } | null = null;
+let status = 200;
+
+if (Astro.request.method === 'POST') {
+	const posted = await Astro.request.formData();
+	const quantity = Math.min(20, Math.max(1, Math.floor(Number(posted.get('quantity')) || 1)));
+
+	const choices: Record<string, string> = {};
+	let error = canBuy ? '' : 'The shop is not taking online orders right now.';
+	for (const option of product.options) {
+		const value = String(posted.get(`option:${option.name}`) ?? '');
+		if (!error && !option.choices.includes(value)) error = `Please choose a ${option.name.toLowerCase()}.`;
+		choices[option.name] = value;
+	}
+
+	if (!error) {
+		try {
+			const cart = await addToCart(Astro.cookies, product, choices, quantity);
+			if (posted.get('intent') !== 'buy') return Astro.redirect(`/collect?added=${cart.count}`, 303);
+		} catch (e) {
+			console.error('[wix] add to cart failed:', (e as Error).message);
+			error = 'That could not be added to your cart. Please try again.';
+		}
+	}
+
+	if (!error) {
+		try {
+			return Astro.redirect(await checkoutUrl(Astro.cookies, Astro.url.origin), 303);
+		} catch (e) {
+			console.error('[wix] checkout failed:', (e as Error).message);
+			error = 'Checkout could not be started. Your piece is saved in the cart.';
+			status = 502;
+		}
+	}
+
+	form = { error };
+	if (status === 200) status = 400;
+} else if (Astro.url.searchParams.has('added')) {
+	// Where Add to cart lands, so refreshing the page never adds the piece twice.
+	form = { added: true, count: cartCount(Astro.cookies) };
+}
+
+Astro.response.status = status;
+---
+
+<Layout title="Collect" description={product.description} image={product.media[0]}>
+	<Collect data={{ product, canBuy }} {form} client:load />
+</Layout>

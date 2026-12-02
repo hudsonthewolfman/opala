@@ -1,0 +1,35 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Practice from '$lib/components/Practice.svelte';
+import { homeHero, images } from '$lib/content/site';
+import { getProjects } from '$lib/server/portfolio';
+import { cartCount } from '$lib/server/store';
+import Home from '../views/Home.svelte';
+
+const { projects } = await getProjects();
+
+// The home page leads with the Outrigger installation; if it is ever removed from the
+// portfolio, the first project takes its place with its own words and photo.
+const naMoku = projects.find((p) => p.slug.startsWith('na-moku-hoomau'));
+const p = naMoku ?? projects[0];
+
+const data = {
+	cartCount: cartCount(Astro.cookies),
+	featured: {
+		slug: p.slug,
+		title: p.title,
+		subtitle: p.subtitle,
+		year: p.year,
+		image: naMoku ? images.islandsUpClose : p.cover,
+		blurb: naMoku
+			? 'A permanent installation in the lobby of Outrigger Kauaʻi Beach Resort. Each island is handcrafted entirely from marine debris, its mountains rising in three dimensions, its colors following the land from dry leeward tones to deep windward greens.'
+			: (p.paragraphs[0] ?? '')
+	}
+};
+---
+
+<Layout image={homeHero.image} cartCount={data.cartCount} header={false}>
+	<Home {data}>
+		<Practice client:load />
+	</Home>
+</Layout>

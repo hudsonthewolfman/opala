@@ -1,0 +1,12 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { clearCartCount } from '$lib/server/store';
+import ThankYou from '../../views/ThankYou.svelte';
+
+// Wix sends the buyer here once payment is complete; the cart is now an order.
+clearCartCount(Astro.cookies);
+---
+
+<Layout title="Mahalo" cartCount={0}>
+	<ThankYou />
+</Layout>

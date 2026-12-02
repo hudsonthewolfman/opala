@@ -1,0 +1,10 @@
+---
+import Layout from '../layouts/Layout.astro';
+import NotFound from '../views/NotFound.svelte';
+
+Astro.response.status = 404;
+---
+
+<Layout title="404">
+	<NotFound status={404} />
+</Layout>

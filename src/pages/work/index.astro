@@ -1,0 +1,18 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getProjects } from '$lib/server/portfolio';
+import Work from '../../views/Work.svelte';
+
+const { projects } = await getProjects();
+const data = {
+	projects: projects.map(({ slug, title, subtitle, year, cover }) => ({ slug, title, subtitle, year, cover }))
+};
+---
+
+<Layout
+	title="Work"
+	description="Large commissions, installations and original studio works made from marine debris collected on Kauaʻi’s shores."
+	image={projects[0]?.cover}
+>
+	<Work {data} client:load />
+</Layout>

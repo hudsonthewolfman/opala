@@ -1,0 +1,69 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { images } from '$lib/content/site';
+import { submitEnquiry } from '$lib/server/forms';
+import Enquire from '../views/Enquire.svelte';
+
+const TOPICS: Record<string, string> = {
+	commission: 'A commission',
+	purchase: 'A purchase',
+	workshop: 'A workshop',
+	press: 'Press',
+	aloha: 'Just aloha'
+};
+
+type Values = { topic: string; first: string; last: string; email: string; message: string };
+let form: { values?: Values; error?: string } | null = null;
+
+if (Astro.request.method === 'POST') {
+	const posted = await Astro.request.formData();
+	const text = (name: string, max: number) => String(posted.get(name) ?? '').trim().slice(0, max);
+
+	const values: Values = {
+		topic: text('topic', 20),
+		first: text('first', 80),
+		last: text('last', 80),
+		email: text('email', 160),
+		message: text('message', 5000)
+	};
+
+	// Hidden field that people never see; anything that fills it in is a bot.
+	if (text('website', 200)) return Astro.redirect('/enquire?sent=1', 303);
+
+	if (!values.first || !values.last || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+		form = { values, error: 'Please add your name and a valid email address.' };
+		Astro.response.status = 400;
+	} else {
+		const regarding = TOPICS[values.topic] ?? TOPICS.commission;
+		try {
+			await submitEnquiry(Astro.cookies, {
+				first: values.first,
+				last: values.last,
+				email: values.email,
+				message: `Regarding: ${regarding}\n\n${values.message}`.trim()
+			});
+			// Land on a plain page so refreshing never sends the message twice.
+			return Astro.redirect('/enquire?sent=1', 303);
+		} catch (e) {
+			console.error('[wix] enquiry failed:', (e as Error).message);
+			form = { values, error: 'send-failed' };
+			Astro.response.status = 502;
+		}
+	}
+}
+
+const topic = Astro.url.searchParams.get('topic') ?? '';
+const data = {
+	topic: topic in TOPICS ? topic : 'commission',
+	piece: (Astro.url.searchParams.get('piece') ?? '').slice(0, 200),
+	sent: Astro.url.searchParams.has('sent')
+};
+---
+
+<Layout
+	title="Enquire"
+	description="Commissions, purchases, workshops at Outrigger, or simply to say aloha — get in touch with Allegra Kanna Scribner."
+	image={images.sortedDebris}
+>
+	<Enquire {data} {form} client:load />
+</Layout>

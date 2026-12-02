@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getProject } from '$lib/server/portfolio';
+import Project from '../../views/Project.svelte';
+
+const found = await getProject(Astro.params.slug ?? '');
+if (!found) return Astro.rewrite('/404');
+
+const { project, next } = found;
+const data = {
+	project,
+	next: next.slug === project.slug ? null : { slug: next.slug, title: next.title }
+};
+---
+
+<Layout
+	title={project.subtitle ? `${project.title} — ${project.subtitle}` : project.title}
+	description={project.paragraphs[0]?.slice(0, 180)}
+	image={project.cover}
+>
+	<Project {data} />
+</Layout>

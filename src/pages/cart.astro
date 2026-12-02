@@ -1,0 +1,50 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { checkoutUrl, getCart, setQuantity } from '$lib/server/store';
+import type { Cart as CartData } from '$lib/types';
+import Cart from '../views/Cart.svelte';
+
+let form: { error?: string } | null = null;
+
+if (Astro.request.method === 'POST') {
+	const posted = await Astro.request.formData();
+
+	if (posted.get('intent') === 'checkout') {
+		try {
+			return Astro.redirect(await checkoutUrl(Astro.cookies, Astro.url.origin), 303);
+		} catch (e) {
+			console.error('[wix] checkout failed:', (e as Error).message);
+			form = { error: 'Checkout could not be started. Please try again.' };
+		}
+	} else {
+		const id = String(posted.get('id') ?? '');
+		const quantity = posted.has('remove')
+			? 0
+			: Math.min(20, Math.max(0, Math.floor(Number(posted.get('quantity')) || 0)));
+		if (!id) {
+			form = { error: 'That item could not be found.' };
+		} else {
+			try {
+				await setQuantity(Astro.cookies, id, quantity);
+				return Astro.redirect('/cart', 303);
+			} catch (e) {
+				console.error('[wix] cart update failed:', (e as Error).message);
+				form = { error: 'Your cart could not be updated. Please try again.' };
+			}
+		}
+	}
+}
+
+let cart: CartData = { lines: [], subtotal: '', count: 0 };
+let unavailable = false;
+try {
+	cart = await getCart(Astro.cookies);
+} catch (e) {
+	console.error('[wix] cart unavailable:', (e as Error).message);
+	unavailable = true;
+}
+---
+
+<Layout title="Cart" cartCount={unavailable ? undefined : cart.count}>
+	<Cart data={{ cart, unavailable }} {form} client:load />
+</Layout>
