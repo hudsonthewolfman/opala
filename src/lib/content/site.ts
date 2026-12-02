@@ -36,6 +36,7 @@ export const images = {
 		4032,
 		'Colors of the Sea — blue marine debris arranged on fabric, crossed by a band of light'
 	),
+	/** Opening frame of `artistFilm`; also the softened backdrop of section 03 on the home page. */
 	shoreline: m('dd320b_64c719276c5b4160bc9fd6c247ac06b8f000.jpg', 1920, 1080, ''),
 	lobby: m(
 		'dd320b_42882f260e794f72baa2a5aa05c61175~mv2.jpg',
@@ -86,3 +87,12 @@ export const images = {
  */
 // export const homeHero = { image: images.waveStudy, title: '', focus: '50% 48%' };
 export const homeHero = { image: images.colorsOfTheSea, title: 'Colors of the Sea', focus: '50% 40%' };
+
+/**
+ * The five-minute film from the original home page, shown on the Artist page. It has sound,
+ * so it waits for the visitor to press play. Addresses are listed best quality first.
+ */
+export const artistFilm = [
+	'https://video.wixstatic.com/video/dd320b_64c719276c5b4160bc9fd6c247ac06b8/1080p/mp4/file.mp4',
+	'https://video.wixstatic.com/video/dd320b_64c719276c5b4160bc9fd6c247ac06b8/720p/mp4/file.mp4'
+];

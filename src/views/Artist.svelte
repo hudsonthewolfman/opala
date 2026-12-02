@@ -1,7 +1,7 @@
 <script lang="ts">
-	import WaveMark from '$lib/components/WaveMark.svelte';
 	import WixImage from '$lib/components/WixImage.svelte';
-	import { images } from '$lib/content/site';
+	import { artistFilm, images } from '$lib/content/site';
+	import { wixImg } from '$lib/image';
 
 	const pillars = [
 		{
@@ -56,10 +56,17 @@
 	</div>
 </section>
 
-<section class="motto">
-	<WaveMark />
-	<p class="haw" lang="haw">Mālama kekahi i kekahi.<br />Mālama ka ʻāina.<br />Mālama i ke kai.</p>
-	<p class="eyebrow sm">Care for each other · Care for the land · Care for the ocean</p>
+<section class="film" aria-labelledby="film-title">
+	<div class="film-head">
+		<h2 id="film-title" class="eyebrow">Film</h2>
+		<span class="eyebrow sm">5 min · with sound</span>
+	</div>
+	<!-- svelte-ignore a11y_media_has_caption -->
+	<video controls playsinline preload="none" poster={wixImg(images.shoreline, { w: 1600, q: 80 })}>
+		{#each artistFilm as src (src)}
+			<source {src} type="video/mp4" />
+		{/each}
+	</video>
 </section>
 
 <section class="pillars">
@@ -160,26 +167,6 @@
 		font-size: 18px;
 		line-height: 1.85;
 		color: var(--slate);
-	}
-
-	.motto {
-		padding: 120px 8vw;
-		background: var(--panel);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 22px;
-		text-align: center;
-	}
-	.haw {
-		font-family: var(--display);
-		font-style: italic;
-		font-size: clamp(28px, 3.2vw, 46px);
-		line-height: 1.45;
-	}
-	.motto .eyebrow {
-		color: var(--slate);
-		line-height: 2;
 	}
 
 	.pillars {
@@ -287,6 +274,29 @@
 		justify-content: center;
 	}
 
+	/* ---------- film ---------- */
+	.film {
+		padding: 0 var(--gutter) 20px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 20px;
+	}
+	.film-head {
+		width: min(100%, 1180px);
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 24px;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+	.film video {
+		display: block;
+		width: min(100%, 1180px);
+		aspect-ratio: 16 / 9;
+		background: var(--night);
+	}
+
 	@media (max-width: 700px) {
 		.intro {
 			padding: 56px var(--gutter) 96px;
@@ -295,7 +305,6 @@
 		.portrait {
 			margin-right: 18px;
 		}
-		.motto,
 		.away {
 			padding: 88px var(--gutter);
 		}
