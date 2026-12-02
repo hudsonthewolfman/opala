@@ -1,5 +1,5 @@
 <script lang="ts">
-	import WavePreview, { paletteFor } from '$lib/components/WavePreview.svelte';
+	import { paletteFor } from '$lib/components/WavePreview.svelte';
 	import WixImage from '$lib/components/WixImage.svelte';
 	import { images } from '$lib/content/site';
 
@@ -29,8 +29,6 @@
 		)
 	);
 
-	const colorOption = $derived(product.options.find((o) => kind(o.name) === 'color'));
-	const shapeOption = $derived(product.options.find((o) => kind(o.name) === 'shape'));
 
 	const variant = $derived(
 		product.variants.find((v) => Object.entries(v.choices).every(([name, value]) => chosen[name] === value))
@@ -53,10 +51,6 @@
 
 <section class="product">
 	<div class="visual">
-		{#if colorOption && shapeOption}
-			<WavePreview color={chosen[colorOption.name]} shape={chosen[shapeOption.name]} />
-			<div class="eyebrow sm note">Live preview — every wave is unique, so yours will differ</div>
-		{/if}
 		{#each product.media as photo (photo.id)}
 			<figure>
 				<div class="zoom">
@@ -178,18 +172,18 @@
 </section>
 
 <section class="galleries">
-	<div class="gh">
+	<div class="zoom wall">
+		<WixImage media={images.galleryWall} widths={[500, 900, 1300]} sizes="(max-width: 700px) 88vw, 44vw" />
+	</div>
+	<div class="where">
 		<div class="eyebrow">Originals in person</div>
 		<h2 class="display">Find her work<br /><i>in the gallery.</i></h2>
-		<div class="zoom wall">
-			<WixImage media={images.galleryWall} widths={[400, 700]} sizes="(max-width: 700px) 88vw, 340px" />
-		</div>
+		<ul>
+			<li><span>Aloha Exchange</span><span class="eyebrow sm">Kalāheo, Kauaʻi</span></li>
+			<li><span>ʻOhanalei Gallery</span><span class="eyebrow sm">Kauaʻi</span></li>
+			<li><span>Oliver Hawaii</span><span class="eyebrow sm">Oʻahu</span></li>
+		</ul>
 	</div>
-	<ul>
-		<li><span>Aloha Exchange</span><span class="eyebrow sm">Kalāheo, Kauaʻi</span></li>
-		<li><span>ʻOhanalei Gallery</span><span class="eyebrow sm">Kauaʻi</span></li>
-		<li><span>Oliver Hawaii</span><span class="eyebrow sm">Oʻahu</span></li>
-	</ul>
 </section>
 
 <style>
@@ -209,12 +203,8 @@
 		flex-direction: column;
 		gap: 18px;
 	}
-	.note {
-		text-align: center;
-		line-height: 1.8;
-	}
 	figure {
-		margin: 30px 0 0;
+		margin: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
@@ -359,16 +349,27 @@
 		color: var(--mist);
 	}
 
+	/* The gallery wall photo on the left; the heading and the list of galleries on the right. */
 	.galleries {
 		padding: 120px var(--gutter);
 		background: var(--panel);
 		display: flex;
-		flex-wrap: wrap;
-		gap: 64px;
-		align-items: flex-start;
+		gap: clamp(32px, 6vw, 96px);
+		align-items: center;
 	}
-	.gh {
-		flex: 0 1 340px;
+	.wall {
+		flex: 1 1 0;
+		min-width: 0;
+		max-width: 620px;
+	}
+	.wall :global(img) {
+		width: 100%;
+		height: auto;
+		display: block;
+	}
+	.where {
+		flex: 1.1 1 0;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 18px;
@@ -377,17 +378,8 @@
 		font-size: clamp(32px, 3vw, 44px);
 		line-height: 1.12;
 	}
-	.wall {
-		margin-top: 14px;
-	}
-	.wall :global(img) {
-		width: 100%;
-		height: auto;
-		display: block;
-	}
 	.galleries ul {
-		flex: 1 1 520px;
-		margin: 0;
+		margin: 22px 0 0;
 		padding: 0;
 		list-style: none;
 		border-top: 1px solid var(--line-strong);
@@ -396,14 +388,26 @@
 	}
 	.galleries li {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: baseline;
-		gap: 16px;
-		padding: 26px 0;
+		gap: 4px 16px;
+		padding: 24px 0;
 		border-bottom: 1px solid var(--line-strong);
 	}
 
 	@media (max-width: 700px) {
+		/* On a phone the photo goes above the heading and list, each the full width. */
+		.galleries {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 40px;
+		}
+		.wall,
+		.where {
+			flex: none;
+			max-width: none;
+		}
 		.product {
 			padding: 48px var(--gutter) 96px;
 			gap: 56px;
